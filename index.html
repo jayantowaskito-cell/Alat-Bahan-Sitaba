@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Alat & Bahan DiBalai</title>
+    <!-- Memanggil Tailwind CSS untuk desain antarmuka mewah -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-white p-8 font-sans">
+
+    <!-- Header Dashboard -->
+    <div class="mb-8 border-b border-slate-800 pb-5 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="text-center md:text-left">
+            <h1 class="text-3xl font-extrabold text-sky-400 tracking-tight">📊 Monitoring Alat & Bahan DiBalai</h1>
+            <p class="text-slate-400 text-sm mt-1">Integrasi Data Langsung dari API Publik SITABA Kementerian PU</p>
+        </div>
+        <!-- Status Koneksi API -->
+        <div id="api-status" class="bg-slate-900 px-4 py-2 rounded-xl border border-slate-800 text-xs flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-slate-400">Menghubungkan ke API SITABA...</span>
+        </div>
+    </div>
+
+    <!-- Wadah Grid Kartu KPI -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        
+        <!-- KARTU 1: ALAT -->
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-2xl hover:border-sky-500 transition-all duration-300">
+            <div class="flex justify-between items-center">
+                <p class="text-slate-400 font-semibold text-xs tracking-wider uppercase">Total Alat</p>
+                <span class="text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full text-[10px] font-bold">Live API</span>
+            </div>
+            <!-- Angka ini diberi ID agar bisa diubah otomatis oleh JavaScript -->
+            <p id="total-alat" class="text-4xl font-black text-white mt-4">---</p>
+            <div class="flex items-center gap-1.5 mt-4 text-xs text-emerald-400 font-medium">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Siap Dimobilisasi</span>
+            </div>
+        </div>
+
+        <!-- KARTU 2: BAHAN -->
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-2xl hover:border-amber-500 transition-all duration-300">
+            <div class="flex justify-between items-center">
+                <p class="text-slate-400 font-semibold text-xs tracking-wider uppercase">Total Bahan</p>
+                <span class="text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full text-[10px] font-bold">Live API</span>
+            </div>
+            <!-- Angka ini diberi ID agar bisa diubah otomatis oleh JavaScript -->
+            <p id="total-bahan" class="text-4xl font-black text-amber-400 mt-4">---</p>
+            <div class="flex items-center gap-1.5 mt-4 text-xs text-amber-400 font-medium">
+                <span>▲ Status: Siaga Bencana</span>
+            </div>
+        </div>
+
+        <!-- KARTU 3: TOTAL DATA -->
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-2xl hover:border-purple-500 transition-all duration-300">
+            <div class="flex justify-between items-center">
+                <p class="text-slate-400 font-semibold text-xs tracking-wider uppercase">Total Baris Data</p>
+                <span class="text-purple-400 bg-purple-500/10 px-2.5 py-0.5 rounded-full text-[10px] font-bold">Log</span>
+            </div>
+            <p id="total-baris" class="text-4xl font-black text-purple-400 mt-4">---</p>
+            <div class="flex items-center gap-1.5 mt-4 text-xs text-slate-400 font-medium">
+                <span>📌 Jumlah baris objek terdeteksi</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- BAGIAN OTAK: JAVASCRIPT UNTUK TEMBAK API   -->
+    <!-- ========================================== -->
+    <script>
+        // URL API SITABA yang Anda berikan
+        const urlAPI = "https://sitaba.pu.go.id/api-public/noauth/list-assets";
+
+        async function muatDataSITABA() {
+            try {
+                // 1. Tembak API menggunakan fungsi Fetch bawaan browser
+                const respon = await fetch(urlAPI);
+                const hasil = await respon.json();
+
+                // 2. Jika data berhasil diambil, bongkar isinya
+                // API SITABA biasanya mengembalikan data dalam format array/list di dalam properti 'data' atau langsung di root
+                const listData = hasil.data || hasil; 
+
+                if (Array.isArray(listData)) {
+                    let jumlahAlat = 0;
+                    let jumlahBahan = 0;
+
+                    // 3. Lakukan Looping (Perulangan) untuk menghitung kategori 'Alat' dan 'Bahan'
+                    listData.forEach(item => {
+                        // Membaca kolom kategori.Jenis (menyesuaikan format data SITABA Anda)
+                        if (item.category_jenis === 'Alat' || item.jenis === 'Alat') {
+                            jumlahAlat += parseInt(item.total || item.jumlah || 1);
+                        } else if (item.category_jenis === 'Bahan' || item.jenis === 'Bahan') {
+                            jumlahBahan += parseInt(item.total || item.jumlah || 1);
+                        }
+                    });
+
+                    // 4. Suntikkan angka hasil hitungan ke dalam tampilan HTML browser
+                    document.getElementById('total-alat').innerText = jumlahAlat.toLocaleString('id-ID');
+                    document.getElementById('total-bahan').innerText = jumlahBahan.toLocaleString('id-ID');
+                    document.getElementById('total-baris').innerText = listData.length.toLocaleString('id-ID');
+
+                    // 5. Ubah kotak status di kanan atas menjadi hijau sukses
+                    document.getElementById('api-status').innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="text-emerald-400 font-medium">API Berhasil Dimuat</span>
+                    `;
+                }
+
+            } catch (error) {
+                console.error("Gagal memuat API:", error);
+                // Jika gagal (masalah jaringan/CORS), ubah status menjadi merah error
+                document.getElementById('api-status').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    <span class="text-rose-400 font-medium">Gagal Memuat Data (CORS/Offline)</span>
+                `;
+            }
+        }
+
+        // Jalankan fungsi otomatis saat halaman web pertama kali dibuka
+        muatDataSITABA();
+    </script>
+
+</body>
+</html>
